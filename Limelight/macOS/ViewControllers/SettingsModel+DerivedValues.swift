@@ -374,9 +374,17 @@ extension SettingsModel {
 
   func ensureConnectionMethodValid() {
     let methods = Set(connectionCandidates.map { $0.id })
-    if !methods.contains(selectedConnectionMethod) {
-      selectedConnectionMethod = "Auto"
+    if methods.contains(selectedConnectionMethod) {
+      return
     }
+    // The host page pins a route as host:port with the default port written out, while the
+    // candidates carry the normalized form (default port dropped). Same address: keep the pin.
+    let normalized = ConnectionEndpointStore.normalizedAddress(selectedConnectionMethod)
+    if !normalized.isEmpty && methods.contains(normalized) {
+      selectedConnectionMethod = normalized
+      return
+    }
+    selectedConnectionMethod = "Auto"
   }
 
   static var resolutions: [CGSize] = [
