@@ -47,6 +47,37 @@ static dispatch_once_t gAddressCooldownOnceToken;
 static const NSInteger PAIR_DOWNGRADE_CONFIRMATIONS_REQUIRED = 2;
 static NSMutableDictionary<NSString*, NSNumber*> *gUnpairedObservationCountByHost = nil;
 static NSObject *gUnpairedObservationLock = nil;
+// One discovery round that gets no answer does not make a host that answered moments ago offline: on a slow or
+// lossy path a round times out now and then while the next one answers, and the host page flipped between Wake and
+// Connect on each. The host goes offline only when nothing has answered for this long.
+static const NSTimeInterval kOfflineGraceSeconds = 20.0;
+static NSMutableDictionary<NSString *, NSDate *> *gLastAnswerByHost;
+static NSObject *gLastAnswerLock;
+static dispatch_once_t gLastAnswerOnceToken;
+
+static void MLDiscoveryNoteAnswer(NSString *uuid) {
+    if (uuid.length == 0) return;
+    dispatch_once(&gLastAnswerOnceToken, ^{
+        gLastAnswerLock = [[NSObject alloc] init];
+        gLastAnswerByHost = [NSMutableDictionary dictionary];
+    });
+    @synchronized (gLastAnswerLock) {
+        gLastAnswerByHost[uuid] = [NSDate date];
+    }
+}
+
+static BOOL MLDiscoveryAnsweredRecently(NSString *uuid) {
+    if (uuid.length == 0) return NO;
+    dispatch_once(&gLastAnswerOnceToken, ^{
+        gLastAnswerLock = [[NSObject alloc] init];
+        gLastAnswerByHost = [NSMutableDictionary dictionary];
+    });
+    @synchronized (gLastAnswerLock) {
+        NSDate *last = gLastAnswerByHost[uuid];
+        return last != nil && -[last timeIntervalSinceNow] <= kOfflineGraceSeconds;
+    }
+}
+
 static dispatch_once_t gUnpairedObservationOnceToken;
 
 - (id) initWithHost:(TemporaryHost*)host uniqueId:(NSString*)uniqueId {
@@ -584,6 +615,9 @@ static dispatch_once_t gUnpairedObservationOnceToken;
 
             if (receivedResponse) {
                 _host.state = StateOnline;
+                MLDiscoveryNoteAnswer(_host.uuid);
+            } else if (previousState == StateOnline && MLDiscoveryAnsweredRecently(_host.uuid)) {
+                Log(LOG_I, @"Discovery got no answer from %@ this round but it answered in the last %.0f s: kept Online", _host.name, kOfflineGraceSeconds);
             } else if (isStreamingThisHost) {
                 // If we are currently streaming from this host, assume it is online even if discovery fails.
                 // Discovery often fails during streaming because the host is busy or ports are in use.
