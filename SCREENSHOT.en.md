@@ -1,6 +1,6 @@
 # Screenshots
 
-[← Back to README](README.en.md)
+[← Back to README](README.md)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="readme-assets/images/en/home-dark.png">

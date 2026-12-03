@@ -1,6 +1,6 @@
 # 截图
 
-[← 返回 README](README.md)
+[← 返回 README](README.zh-CN.md)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="readme-assets/images/home-dark.png">
