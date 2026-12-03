@@ -2824,6 +2824,12 @@ static NSInteger PadAudioDefault(NSString *key, NSInteger fallback, NSInteger lo
 
         if (controller.extendedGamepad != NULL) {
             controller.extendedGamepad.valueChangedHandler = NULL;
+            if (@available(macOS 11.0, iOS 14.0, tvOS 14.0, *)) {
+                GCControllerButtonInput *homeButton = controller.extendedGamepad.buttonHome;
+                if (homeButton != nil) {
+                    homeButton.preferredSystemGestureState = GCSystemGestureStateEnabled;
+                }
+            }
             if (@available(macOS 11.0, *)) {
                 if ([controller.extendedGamepad isKindOfClass:[GCDualSenseGamepad class]]) {
                     GCDualSenseGamepad *dualSense = (GCDualSenseGamepad *)controller.extendedGamepad;
@@ -2898,6 +2904,15 @@ static NSInteger PadAudioDefault(NSString *key, NSInteger fallback, NSInteger lo
                     [self updateFinished:limeController];
                 });
             };
+        }
+
+        // Claim the Home/PS button while streaming so macOS does not open its
+        // own game overlay instead of delivering the press to the host.
+        if (@available(macOS 11.0, iOS 14.0, tvOS 14.0, *)) {
+            GCControllerButtonInput *homeButton = controller.extendedGamepad.buttonHome;
+            if (homeButton != nil) {
+                homeButton.preferredSystemGestureState = GCSystemGestureStateDisabled;
+            }
         }
 
         __weak typeof(controller) weakController = controller;
