@@ -81,6 +81,8 @@ enum {
 #define ML_AUDIO_PASSTHROUGH_MAX_CONSECUTIVE_REJECTS 10
 
 static void MLAudioRxReportStats(Connection *conn, uint64_t nowMs, BOOL force);
+// Audio packets are 5 or 10 ms apart while audio plays; a wider gap means a trickle, not a stream.
+static const uint64_t kAudioUnderrunMaxSampleGapMs = 50;
 
 static const float kDirectRendererMakeupGain = 1.24f;
 static const float kEnhancedRendererOutputGain = 1.08f;
@@ -362,6 +364,7 @@ typedef NS_ENUM(NSInteger, MLAudioRendererBackend) {
     BOOL _enhancedHoldingForBuffer;
     // Written by the audio decode thread, read by the render callback.
     uint64_t _lastAudioSampleMs;
+    uint64_t _audioSampleGapMs;
     BOOL _audioDecodeThreadPriorityRaised;
     uint64_t _audioDecodeSampleCount;
     uint64_t _audioDecodeFailureCount;
@@ -1176,6 +1179,7 @@ int ArInit(int audioConfiguration, POPUS_MULTISTREAM_CONFIGURATION originalOpusC
     conn->_audioRendererBackend = MLAudioRendererBackendLegacyQueue;
     conn->_audioUnderrunCount = 0;
     __atomic_store_n(&conn->_lastAudioSampleMs, 0, __ATOMIC_RELAXED);
+    __atomic_store_n(&conn->_audioSampleGapMs, UINT64_MAX, __ATOMIC_RELAXED);
     conn->_audioDecodeThreadPriorityRaised = NO;
     conn->_audioDecodeSampleCount = 0;
     conn->_audioDecodeFailureCount = 0;
@@ -1396,6 +1400,17 @@ static void MLAudioRxReportStats(Connection *conn, uint64_t nowMs, BOOL force)
 //   packet is replaced by one frame of silence and counted. A burst of
 //   ML_AUDIO_RX_LATE_INVALID_BURST consecutive bad packets is reported once to the
 //   user; audio resumes by itself as soon as valid packets arrive again.
+// Records that a decoded audio entry was just published, and how long after the
+// previous one. A host with nothing to play may still send an isolated silence
+// packet every ~100 ms (Sunshine's continuous-audio padding); the gap tells that
+// trickle apart from audio arriving at its normal cadence.
+static inline void MLAudioNoteSampleArrival(Connection *conn, uint64_t nowMs)
+{
+    uint64_t previousMs = __atomic_exchange_n(&conn->_lastAudioSampleMs, nowMs, __ATOMIC_RELAXED);
+    uint64_t gapMs = (previousMs == 0 || nowMs < previousMs) ? UINT64_MAX : nowMs - previousMs;
+    __atomic_store_n(&conn->_audioSampleGapMs, gapMs, __ATOMIC_RELAXED);
+}
+
 static void MLPcmHandleSample(Connection *conn, const char *sampleData, int sampleLength)
 {
     const uint64_t nowMs = LiGetMillis();
@@ -1451,7 +1466,7 @@ static void MLPcmHandleSample(Connection *conn, const char *sampleData, int samp
     // Same ring discipline as the Opus path: write the entry, then publish it.
     __sync_synchronize();
     conn->_audioBufferWriteIndex = (conn->_audioBufferWriteIndex + 1) % conn->_audioBufferEntries;
-    __atomic_store_n(&conn->_lastAudioSampleMs, nowMs, __ATOMIC_RELAXED);
+    MLAudioNoteSampleArrival(conn, nowMs);
     MLAudioRxReportStats(conn, nowMs, NO);
 }
 
@@ -1603,7 +1618,7 @@ static void MLCompressedFifoDrain(Connection *conn, uint64_t nowMs)
 
         __sync_synchronize();
         conn->_audioBufferWriteIndex = (conn->_audioBufferWriteIndex + 1) % conn->_audioBufferEntries;
-        __atomic_store_n(&conn->_lastAudioSampleMs, nowMs, __ATOMIC_RELAXED);
+        MLAudioNoteSampleArrival(conn, nowMs);
     }
 }
 
@@ -1895,7 +1910,7 @@ void ArDecodeAndPlaySample(char* sampleData, int sampleLength)
             // race since we'll either read the original value of s_WriteIndex (which is safe,
             // we just won't consider this sample) or the new value of s_WriteIndex
             conn->_audioBufferWriteIndex = (conn->_audioBufferWriteIndex + 1) % conn->_audioBufferEntries;
-            __atomic_store_n(&conn->_lastAudioSampleMs, LiGetMillis(), __ATOMIC_RELAXED);
+            MLAudioNoteSampleArrival(conn, LiGetMillis());
         } else if (decodeLen < 0) {
             conn->_audioDecodeFailureCount++;
             conn->_audioConsecutiveDecodeFailures++;
@@ -1920,7 +1935,7 @@ void ArDecodeAndPlaySample(char* sampleData, int sampleLength)
 
                     __sync_synchronize();
                     conn->_audioBufferWriteIndex = (conn->_audioBufferWriteIndex + 1) % conn->_audioBufferEntries;
-                    __atomic_store_n(&conn->_lastAudioSampleMs, LiGetMillis(), __ATOMIC_RELAXED);
+                    MLAudioNoteSampleArrival(conn, LiGetMillis());
                     return;
                 }
             }
@@ -2013,10 +2028,14 @@ void ArDecodeAndPlaySample(char* sampleData, int sampleLength)
     }
 
     if (copiedFrames < frameCount) {
-        // The host sends no audio packets while nothing is playing. An empty
-        // buffer is an underrun only when audio was arriving a moment ago.
+        // The host sends no audio packets while nothing is playing, or only an
+        // isolated silence packet every ~100 ms. An empty buffer is an underrun
+        // only when audio was arriving a moment ago at its normal cadence.
         uint64_t lastSampleMs = __atomic_load_n(&_lastAudioSampleMs, __ATOMIC_RELAXED);
         if (lastSampleMs == 0 || LiGetMillis() - lastSampleMs > 250) {
+            return;
+        }
+        if (__atomic_load_n(&_audioSampleGapMs, __ATOMIC_RELAXED) > kAudioUnderrunMaxSampleGapMs) {
             return;
         }
         _audioUnderrunCount++;
