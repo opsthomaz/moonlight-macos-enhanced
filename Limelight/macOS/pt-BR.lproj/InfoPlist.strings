@@ -1,0 +1,8 @@
+/* Permission prompt shown by macOS when microphone access is requested */
+"NSMicrophoneUsageDescription" = "Usado para capturar o áudio do microfone e enviá-lo ao host.";
+/* Permission prompt shown by macOS when Input Monitoring access is requested */
+"NSInputMonitoringUsageDescription" = "Usado para capturar a entrada do mouse em alta taxa para controles de streaming de baixa latência.";
+/* Permission prompt shown by macOS when Local Network access is requested */
+"NSLocalNetworkUsageDescription" = "Usado para descobrir e conectar a hosts de streaming de jogos na sua rede local.";
+"CFBundleDisplayName" = "Moonlight Enhanced";
+"CFBundleName" = "Moonlight Enhanced";

@@ -1010,11 +1010,7 @@ enum ProfileDates {
   /// A date in the language the app is shown in.
   static func text(_ date: Date) -> String {
     let formatter = DateFormatter()
-    switch LanguageManager.shared.currentLanguage {
-    case .chinese: formatter.locale = Locale(identifier: "zh-Hans")
-    case .english: formatter.locale = Locale(identifier: "en")
-    case .system: formatter.locale = .current
-    }
+    formatter.locale = LanguageManager.shared.currentLanguage.locale
     formatter.dateStyle = .medium
     formatter.timeStyle = .short
     return formatter.string(from: date)

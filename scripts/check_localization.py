@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the two Localizable.strings files, the only place the app's text lives.
+"""Check the Localizable.strings files, the only place the app's text lives.
 
 Fails (exit 1) when:
   * LanguageManager.swift holds a built-in string table again (two copies of one text drift apart,
@@ -9,7 +9,9 @@ Fails (exit 1) when:
     (English users would read "USB settings subtitle" on the screen). A key that has no English
     entry counts: the key is what is shown.
 
-Prints, without failing, the keys that exist in only one of the two files.
+  * pt-BR.lproj lacks an English key, has a key English does not, or changes a format specifier.
+
+Prints, without failing, the keys that exist in only one of the en and zh-Hans files.
 
 Usage: python3 scripts/check_localization.py
 """
@@ -23,12 +25,14 @@ MACOS = os.path.join(ROOT, "Limelight", "macOS")
 FILES = {
     "en": os.path.join(MACOS, "en.lproj", "Localizable.strings"),
     "zh-Hans": os.path.join(MACOS, "zh-Hans.lproj", "Localizable.strings"),
+    "pt-BR": os.path.join(MACOS, "pt-BR.lproj", "Localizable.strings"),
 }
 LANGUAGE_MANAGER = os.path.join(MACOS, "Helpers", "LanguageManager.swift")
 
 LITERAL = r'"((?:[^"\\]|\\.)*)"'
 PAIR = re.compile(r"^\s*" + LITERAL + r"\s*=\s*" + LITERAL + r"\s*;\s*$")
 DESCRIPTIVE = re.compile(r"\s(subtitle|detail|hint|note)$")
+SPECIFIER = re.compile(r"%(?:\d+\$)?[-+0 #]*\d*(?:\.\d+)?(?:l{1,2}|h{1,2}|z)?[@dDiuUxXoOfFeEgGcCsSp%]")
 BUILT_IN_TABLE = re.compile(r"\blet\s+(en|zhHans)\s*:\s*\[String\s*:\s*String\]")
 
 
@@ -101,12 +105,23 @@ def main():
         for key in only_zh:
             print("  " + key)
 
+    # Brazilian Portuguese is a full translation of the English file: same keys, same format
+    # specifiers. A key it lacks would fall back to English at runtime, so it is reported here.
+    portuguese = tables["pt-BR"]
+    for key in sorted(set(english) - set(portuguese)):
+        problems.append("'%s': missing in pt-BR.lproj" % key)
+    for key in sorted(set(portuguese) - set(english)):
+        problems.append("'%s': in pt-BR.lproj but not in en.lproj" % key)
+    for key in sorted(set(english) & set(portuguese)):
+        if SPECIFIER.findall(english[key]) != SPECIFIER.findall(portuguese[key]):
+            problems.append("'%s': pt-BR format specifiers differ from English" % key)
+
     if problems:
         print("FAILED: %d problem(s)" % len(problems))
         for problem in problems:
             print("  " + problem)
         return 1
-    print("OK: %d en keys, %d zh-Hans keys" % (len(english), len(chinese)))
+    print("OK: %d en keys, %d zh-Hans keys, %d pt-BR keys" % (len(english), len(chinese), len(portuguese)))
     return 0
 
 

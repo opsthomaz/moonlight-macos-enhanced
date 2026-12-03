@@ -749,11 +749,7 @@ enum DeckHostList {
 
 enum DeckTime {
   static var locale: Locale {
-    switch LanguageManager.shared.currentLanguage {
-    case .chinese: return Locale(identifier: "zh-Hans")
-    case .english: return Locale(identifier: "en")
-    case .system: return Locale.current
-    }
+    LanguageManager.shared.currentLanguage.locale
   }
 
   /// nil when the time is unknown (missing, 0 = 1970, or from the future): "上次玩 56 年前" is never shown.

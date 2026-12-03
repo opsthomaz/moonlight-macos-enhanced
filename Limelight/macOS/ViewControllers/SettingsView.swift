@@ -234,8 +234,7 @@ struct SettingsView: View {
     settingsRoot
     // Default-style buttons become controller focus targets.
     .controllerButtonStyle(.automatic)
-    .environment(\.locale, languageManager.currentLanguage == .system ? .current
-      : Locale(identifier: languageManager.currentLanguage == .chinese ? "zh-Hans" : "en"))
+    .environment(\.locale, languageManager.currentLanguage.locale)
     .background(Color(nsColor: .windowBackgroundColor))
     .frame(minWidth: 820, minHeight: 560)
     .onAppear {
@@ -603,8 +602,7 @@ private struct SettingsPaneRoot: View {
       .environmentObject(settingsModel)
       // Default-style buttons become controller focus targets.
       .controllerButtonStyle(.automatic)
-      .environment(\.locale, languageManager.currentLanguage == .system ? .current
-        : Locale(identifier: languageManager.currentLanguage == .chinese ? "zh-Hans" : "en"))
+      .environment(\.locale, languageManager.currentLanguage.locale)
   }
 }
 

@@ -93,6 +93,8 @@
 		A42858452D5066A000E39078 /* SDL2.xcframework */ = {isa = PBXFileReference; expectedSignature = "AppleDeveloperProgram:KHSNQKXT55:Martin Kenny"; lastKnownFileType = wrapper.xcframework; name = SDL2.xcframework; path = xcframeworks/SDL2.xcframework; sourceTree = "<group>"; };
 		A4B1C1002D9F0A1B00C0FF02 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = Limelight/macOS/en.lproj/Localizable.strings; sourceTree = "<group>"; };
 		A4B1C1002D9F0A1B00C0FF03 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "Limelight/macOS/zh-Hans.lproj/Localizable.strings"; sourceTree = "<group>"; };
+		A4B1C1002D9F0A1B00C0FF0A /* pt-BR */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "pt-BR"; path = "Limelight/macOS/pt-BR.lproj/Localizable.strings"; sourceTree = "<group>"; };
+		A4B1C1002D9F0A1B00C0FF0B /* pt-BR */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "pt-BR"; path = "Limelight/macOS/pt-BR.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
 		A4B1C1002D9F0A1B00C0FF07 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = Limelight/macOS/en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		A4B1C1002D9F0A1B00C0FF09 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "Limelight/macOS/zh-Hans.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
 		D10000010000000000000001 /* FoundationDisplayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Limelight/macOS/ViewControllers/FoundationDisplayView.swift"; sourceTree = SOURCE_ROOT; };
@@ -508,6 +510,7 @@
 				en,
 				Base,
 				"zh-Hans",
+				"pt-BR",
 			);
 			mainGroup = FB290CE519B2C406004C83CF;
 			packageReferences = (
@@ -683,6 +686,7 @@
 			children = (
 				A4B1C1002D9F0A1B00C0FF02 /* en */,
 				A4B1C1002D9F0A1B00C0FF03 /* zh-Hans */,
+				A4B1C1002D9F0A1B00C0FF0A /* pt-BR */,
 			);
 			name = Localizable.strings;
 			sourceTree = "<group>";
@@ -692,6 +696,7 @@
 			children = (
 				A4B1C1002D9F0A1B00C0FF07 /* en */,
 				A4B1C1002D9F0A1B00C0FF09 /* zh-Hans */,
+				A4B1C1002D9F0A1B00C0FF0B /* pt-BR */,
 			);
 			name = InfoPlist.strings;
 			sourceTree = "<group>";
